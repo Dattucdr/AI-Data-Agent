@@ -2,9 +2,11 @@ from agents.data_agent import data_agent
 from langchain_core.messages import HumanMessage
 
 if __name__ == "__main__":
+    human_input=input("Enter your question: ")
     response = data_agent.invoke(
-        {"messages":[HumanMessage(content="I want to extract the data from the API endpoint 'https://pokeapi.co/api/v2/pokemon' and save it to data/extract folder in the csv folder")],
-         "route_response": ""}
+        {"messages":[HumanMessage(content=human_input)],
+         "route_response": ""
+         ,"final_answer": ""}
     )
 
-    print(response)
+    print(response["final_answer"])

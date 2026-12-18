@@ -41,13 +41,14 @@ def etl_node(state:DataAgentSchema):
     response = etl_analyst.invoke(
              {"messages":[HumanMessage(content=f"""
             {message}
-    """)]}
+    """)],"final_answer": ""}
         ) 
     # The state uses an additive message reducer. Return only messages created
     # by the child graph; returning the whole child history duplicates the
     # original user message on every invocation.
     child_messages = response["messages"] if isinstance(response, dict) else response.messages
-    return {"messages": child_messages[1:]}
+
+    return {"final_answer": response["final_answer"]}
 
 def sql_node(state:DataAgentSchema):
 
@@ -70,7 +71,7 @@ def sql_node(state:DataAgentSchema):
     # Return only the child graph's newly-created messages because `messages`
     # is merged with the existing state by LangGraph.
     child_messages = response["messages"] if isinstance(response, dict) else response.messages
-    return {"messages": child_messages}
+    return {"final_answer": response["final_answer"]}
 
 
 

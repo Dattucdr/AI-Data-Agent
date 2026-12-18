@@ -1,3 +1,4 @@
+
 import os
 import sys
 
@@ -160,32 +161,88 @@ def tool_node(state:ETLAgentSchema):
     return {"messages": tools_results}
 
 
-# Nodes & Edges
+# ---------------------------------------- FINAL ANSWER NODE ---------------------------------------- #
+
+def final_answer_node(state: ETLAgentSchema):
+    """
+    Generates the final user-friendly response after all ETL operations
+    have been completed.
+    """
+
+    messages = state.messages
+
+    prompt = f"""
+        You are a professional Python Data Analyst.
+
+        Analyze the complete conversation history and generate
+        a clear and concise final summary for the user.
+
+        Include:
+        1. What ETL operation was performed.
+        2. What transformation was applied, if any.
+        3. The location where the output was saved.
+        4. The output format.
+        5. Whether the operation was successful or failed.
+
+        Do not execute or request any tools.
+        Do not generate Python code.
+        Only provide the final response to the user.
+
+        Conversation history:
+        {messages}
+    """
+    llm = pick_llm("low")
+    response = llm.invoke(prompt)
+
+    final_answer = response.content
+
+    if isinstance(final_answer, list):
+        final_answer = "\n".join(
+            block.get("text", "") if isinstance(block, dict)
+            else str(block)
+            for block in final_answer
+        )
+
+    # Store the final response in the graph state.
+    return {"final_answer": final_answer}
+
+
+# ---------------------------------------- NODES & EDGES ---------------------------------------- #
+
 etl_analyst_graph = StateGraph(ETLAgentSchema)
+
 etl_analyst_graph.add_node("llm_node", llm_node)
 etl_analyst_graph.add_node("tool_node", tool_node)
+etl_analyst_graph.add_node("final_answer_node", final_answer_node)
 
 etl_analyst_graph.add_edge(START, "llm_node")
 
+
 def is_tool_call(state:ETLAgentSchema):
+
     tool_calls = state.messages[-1].tool_calls
 
     if tool_calls:
         return "tool_node"
     else:
-        return "end"
+        return "final_answer_node"
+
 
 etl_analyst_graph.add_conditional_edges(
-    "llm_node",is_tool_call,
+    "llm_node",
+    is_tool_call,
     {
         "tool_node": "tool_node",
-        "end": END
+        "final_answer_node": "final_answer_node"
     }
 )
 
 etl_analyst_graph.add_edge("tool_node", "llm_node")
 
+etl_analyst_graph.add_edge("final_answer_node", END)
+
 etl_analyst = etl_analyst_graph.compile()
+
 
 if __name__ == "__main__":
     # Compile the Graph
@@ -206,7 +263,7 @@ if __name__ == "__main__":
              I want to transform the data stored in the 'C:\\Users\\datta\\Desktop\\Data Agent\\data\\extract\\extracted_data.csv' file 
              and save the transformed data in the 'C:\\Users\\datta\\Desktop\\Data_Agent\\data\\transform' folder in the csv format.
              The transformation should filter the data to show bulbasaur pokemon only.
- """)]}
+ """)],"final_answer": ""}
      )    
 
-    print(response)
+    print(response["final_answer"])
